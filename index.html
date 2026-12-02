@@ -87,7 +87,7 @@
 <!-- STEP 1: PRE-SORT -->
 <section id="step1" class="step-container active">
   <div class="presort-box">
-    <p id="presort-progress" style="font-weight:700; color:var(--muted); margin-bottom:10px;">Δήλωση 1 από 40</p>
+    <p id="presort-progress" style="font-weight:700; color:var(--muted); margin-bottom:10px;">Δήλωση 1 από 48</p>
     <div class="presort-card" id="current-statement-text">Φόρτωση δηλώσεων...</div>
     <div class="presort-actions">
       <button class="btn btn-disagree" onclick="handlePreSort('disagree')">Διαφωνώ (-)</button>
@@ -165,14 +165,16 @@
 
   async function init() {
     try {
-      const [settingsRes, statementsRes] = await Promise.all([
+      const [settingsRes, statementsRes, mapRes] = await Promise.all([
         fetch('settings.xml'),
-        fetch('statements.xml')
+        fetch('statements.xml'),
+        fetch('map.xml')
       ]);
 
       const parser = new DOMParser();
       const settingsDoc = parser.parseFromString(await settingsRes.text(), "application/xml");
       const statementsDoc = parser.parseFromString(await statementsRes.text(), "application/xml");
+      const mapDoc = parser.parseFromString(await mapRes.text(), "application/xml");
 
       if (settingsDoc.querySelector('parsererror')) {
         throw new Error("Σφάλμα ανάγνωσης του settings.xml. Ελέγξτε τη μορφοποίηση του αρχείου.");
@@ -180,18 +182,41 @@
       if (statementsDoc.querySelector('parsererror')) {
         throw new Error("Σφάλμα ανάγνωσης του statements.xml. Ελέγξτε τη μορφοποίηση του αρχείου.");
       }
+      if (mapDoc.querySelector('parsererror')) {
+        throw new Error("Σφάλμα ανάγνωσης του map.xml. Ελέγξτε τη μορφοποίηση του αρχείου.");
+      }
 
       document.getElementById('study-title').textContent = settingsDoc.querySelector('title').textContent;
       settings.saveUrl = settingsDoc.querySelector('saveUrl').textContent.trim();
 
-      const columns = settingsDoc.querySelectorAll('grid column');
-      columns.forEach(col => {
-        settings.grid.push({
-          id: col.getAttribute('id'),
-          capacity: parseInt(col.getAttribute('capacity'), 10),
-          label: col.getAttribute('label')
-        });
+      const labelMap = {};
+      settingsDoc.querySelectorAll('grid column').forEach(col => {
+        labelMap[col.getAttribute('id')] = col.getAttribute('label');
       });
+
+      const mapColumns = mapDoc.querySelectorAll('map column');
+      if (mapColumns.length > 0) {
+        mapColumns.forEach(col => {
+          const id = col.getAttribute('id');
+          const numId = parseInt(id, 10);
+          const defaultLabel = numId > 0 ? `+${numId}` : id;
+          settings.grid.push({
+            id: id,
+            capacity: parseInt(col.textContent.trim(), 10),
+            colour: col.getAttribute('colour') || '',
+            label: labelMap[id] || defaultLabel
+          });
+        });
+      } else {
+        settingsDoc.querySelectorAll('grid column').forEach(col => {
+          settings.grid.push({
+            id: col.getAttribute('id'),
+            capacity: parseInt(col.getAttribute('capacity'), 10),
+            colour: '',
+            label: col.getAttribute('label')
+          });
+        });
+      }
 
       const stmtNodes = statementsDoc.querySelectorAll('statements statement');
       stmtNodes.forEach(s => {
@@ -218,6 +243,9 @@
       
       const colEl = document.createElement('div');
       colEl.className = 'grid-column';
+      if (col.colour) {
+        colEl.style.backgroundColor = `#${col.colour}`;
+      }
       colEl.innerHTML = `
         <div class="col-header ${headerClass}">
           ${col.label}

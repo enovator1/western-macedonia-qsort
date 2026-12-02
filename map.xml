@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.0" htmlParse="false">
+  <column id="-4" colour="FFD5D5">2</column>
+  <column id="-3" colour="FFE4E4">4</column>
+  <column id="-2" colour="FFF0F0">6</column>
+  <column id="-1" colour="FFF8F8">8</column>
+  <column id="0" colour="F3F4F6">8</column>
+  <column id="1" colour="F4FBF4">8</column>
+  <column id="2" colour="E8F8E8">6</column>
+  <column id="3" colour="DCF3DC">4</column>
+  <column id="4" colour="D5FFD5">2</column>
+</map>
